@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101515">
+  <title>Star Wars · Nedräkning</title>
+  <style>
+    @font-face {
+      font-family: "Star Jedi Hollow";
+      src: url("assets/star-jedi-hollow.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: dark;
+      --gold: #ffd35a;
+      --subtle: #e7d8be;
+      font-family: system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 2rem 1rem;
+      background: #101515;
+      color: #fff2d6;
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(ellipse at center, #101313 0%, #101313c7 23%, transparent 68%),
+        linear-gradient(0deg, #090b0a9c, transparent 35%),
+        url("assets/tatooine.jpg") center / cover no-repeat;
+    }
+
+    main {
+      width: min(100%, 41rem);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 1.4rem;
+      padding-bottom: .23em;
+      color: var(--gold);
+      font: 400 clamp(4rem, 18vw, 10.5rem) / 1 "Star Jedi Hollow", fantasy;
+      filter: drop-shadow(0 0 22px #ffa83e40);
+    }
+
+    h1 span {
+      display: inline-block;
+      transform: translateX(.26em);
+    }
+
+    .caption, dt {
+      text-transform: uppercase;
+      letter-spacing: .22em;
+      font-size: .73rem;
+      font-weight: 650;
+    }
+
+    .caption {
+      display: flex;
+      gap: .9rem;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold);
+      margin: 0 auto 1.6rem;
+    }
+
+    .caption::before, .caption::after {
+      content: "";
+      width: clamp(1.75rem, 9vw, 5rem);
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #ffd35a90);
+    }
+
+    .caption::after { transform: scaleX(-1); }
+
+    dl {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(.35rem, 1.6vw, .8rem);
+      margin: 0;
+    }
+
+    .unit {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: .55rem;
+      padding: clamp(.85rem, 3vw, 1.6rem) .15rem 1rem;
+      border: 1px solid #ffd35a45;
+      border-radius: .85rem;
+      background: linear-gradient(160deg, #28231ee6, #101418ed);
+      box-shadow: inset 0 1px #fff3da15, 0 12px 30px #0005;
+    }
+
+    dt {
+      color: var(--subtle);
+      font-size: clamp(.53rem, 1.8vw, .72rem);
+      letter-spacing: .13em;
+    }
+
+    dd {
+      margin: 0;
+      font-size: clamp(1.7rem, 7vw, 4.1rem);
+      line-height: 1;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.055em;
+    }
+
+    .unit:last-child dd { color: var(--gold); }
+
+    @media (max-width: 40rem) {
+      .backdrop {
+        background:
+          linear-gradient(#101515 25%, #101515e8 47%, transparent 85%),
+          url("assets/tatooine.jpg") 8% bottom / auto 70% no-repeat,
+          #101515;
+      }
+
+      .backdrop::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: 41vw;
+        background: url("assets/tatooine.jpg") center top / 100% auto no-repeat;
+        mask-image: linear-gradient(#000 65%, transparent 100%);
+      }
+    }
+
+    @media (max-width: 40rem) {
+      .backdrop {
+        background:
+          radial-gradient(ellipse at 62% 48%, #101313a6, transparent 70%),
+          url("assets/tatooine-mobil.jpg") center / cover no-repeat,
+          #101515;
+      }
+
+      .backdrop::before { content: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+  <main>
+    <h1 aria-label="Star Wars"><span aria-hidden="true">@</span></h1>
+    <p class="caption" id="caption" role="status">19 feb 2027</p>
+    <dl id="countdown" aria-label="Tid kvar" role="timer">
+      <div class="unit"><dt>Dagar</dt><dd id="days">–</dd></div>
+      <div class="unit"><dt>Timmar</dt><dd id="hours">–</dd></div>
+      <div class="unit"><dt>Minuter</dt><dd id="minutes">–</dd></div>
+      <div class="unit"><dt>Sekunder</dt><dd id="seconds">–</dd></div>
+    </dl>
+    <noscript><p>Aktivera JavaScript för att se tiden som är kvar.</p></noscript>
+  </main>
+
+  <script>
+    const deadline = Date.parse('2027-02-19T20:00:00+01:00');
+    const digits = ['days', 'hours', 'minutes', 'seconds'].map(id => document.getElementById(id));
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let nextTick;
+
+    function updateCountdown() {
+      clearTimeout(nextTick);
+      const remaining = Math.max(0, deadline - Date.now());
+      const seconds = Math.ceil(remaining / 1000);
+      const values = [
+        Math.floor(seconds / 86400),
+        Math.floor(seconds / 3600) % 24,
+        Math.floor(seconds / 60) % 60,
+        seconds % 60,
+      ];
+
+      digits.forEach((digit, index) => {
+        const value = String(values[index]).padStart(2, '0');
+        const previous = digit.textContent;
+        if (previous === value) return;
+        digit.textContent = value;
+
+        if (previous !== '–' && !reducedMotion.matches) {
+          digit.animate(
+            [{ opacity: .58, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: 340, easing: 'cubic-bezier(.2,.7,.25,1)' },
+          );
+        }
+      });
+
+      if (remaining > 0) {
+        nextTick = setTimeout(updateCountdown, remaining % 1000 || 1000);
+      } else {
+        document.querySelector('#caption').textContent = 'Det är dags!';
+      }
+    }
+
+    document.addEventListener('visibilitychange', updateCountdown);
+    updateCountdown();
+  </script>
+</body>
+</html>
